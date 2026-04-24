@@ -1,0 +1,61 @@
+services:
+  mongodb:
+    image: mongo:5.0
+    container_name: superhero_db
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin
+      MONGO_INITDB_DATABASE: superheroes
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - superhero_network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: superhero_backend
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      MONGODB_URI: mongodb://admin:admin@mongodb:27017/superheroes?authSource=admin
+    depends_on:
+      - mongodb
+    networks:
+      - superhero_network
+    restart: unless-stopped
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: superhero_frontend
+    ports:
+      - "5180:5173"
+    environment:
+      VITE_API_URL: http://localhost:3000/api
+    depends_on:
+      - backend
+    networks:
+      - superhero_network
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+networks:
+  superhero_network:
+    driver: bridge
+
+volumes:
+  mongo_data:
+    driver: local
